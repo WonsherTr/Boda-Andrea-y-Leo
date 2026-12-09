@@ -1,5 +1,5 @@
 <template>
-  <div class="escena" :class="'f-' + fase" role="dialog" aria-label="Invitación cerrada">
+  <div class="escena" :class="'f-' + fase" role="dialog" aria-label="Invitación cerrada" @pointermove="seguir" @pointerleave="soltar">
     <!-- mesa de papel con manchas de acuarela que se mueven despacio -->
     <div class="lavados" aria-hidden="true"><i class="m1" /><i class="m2" /><i class="m3" /><i class="m4" /></div>
     <!-- flores en relieve sobre el papel y orquídeas en acuarela en las esquinas -->
@@ -14,7 +14,7 @@
     </p>
 
     <!-- Sobre fotográfico del PDF, en capas para abrirlo como lo haría una persona -->
-    <div class="sobre">
+    <div class="sobre" ref="sobre">
       <div class="interior" />
 
       <!-- carta doblada por la mitad: sale del sobre y se despliega -->
@@ -73,9 +73,23 @@
         <span v-for="a in astillas" :key="a.i" class="astilla" :style="a.estilo" aria-hidden="true" />
       </button>
 
-      <!-- mano que muestra dónde tocar -->
-      <svg class="mano" viewBox="0 0 60 70" aria-hidden="true">
-        <path d="M24 34 V8 a4 4 0 0 1 8 0 V30 M32 28 a4 4 0 0 1 8 0 v6 M40 30 a4 4 0 0 1 8 0 v5 M48 33 a4 4 0 0 1 8 0 v12 c0 13 -7 21 -18 21 h-5 c-7 0 -11 -4 -14 -9 l-9 -14 a3.5 3.5 0 0 1 6 -4 l7 7 Z" />
+      <!-- brillo que sigue al cursor sobre el papel -->
+      <span class="brillo" aria-hidden="true" />
+
+      <!-- guante de novia que muestra dónde tocar -->
+      <svg class="mano" viewBox="0 0 64 80" aria-hidden="true">
+        <defs>
+          <linearGradient id="guante-tela" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#f7f3ea"/><stop offset="1" stop-color="#e4dccb"/></linearGradient>
+          <radialGradient id="guante-perla" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#d9cdb4"/></radialGradient>
+        </defs>
+        <g stroke="#7d6a45" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+          <path fill="url(#guante-tela)" d="M22 46 V10 C22 3 32 3 32 10 V33 C32 28 42 28 42 33 V36 C42 31 51 31 51 36 V39 C51 35 59 35 59 40 V52 C59 62 53 67 45 67 H34 C28 67 24 65 20 60 L10 49 C7 45 12 40 16 43 Z"/>
+          <path fill="none" stroke="#c9b48a" stroke-width="1.2" d="M27 34 V50 M37 38 V52 M46 40 V53"/>
+          <path fill="url(#guante-tela)" d="M21 61 Q40 57 59 59 L60 71 Q40 69 20 73 Z"/>
+          <path fill="none" stroke="#c9a45a" stroke-width="1.3" d="M20.5 66 Q40 62.5 59.5 64.5"/>
+          <path fill="#fff" stroke="#c9a45a" stroke-width="1.2" d="M20 73 a3 3 0 0 0 6 -.8 a3 3 0 0 0 6 -.6 a3 3 0 0 0 6 -.4 a3 3 0 0 0 6 -.2 a3 3 0 0 0 6 0 a3 3 0 0 0 6 .2 a3 3 0 0 0 4 .4"/>
+        </g>
+        <circle cx="40" cy="65" r="2.4" fill="url(#guante-perla)" stroke="#b59a63" stroke-width=".8"/>
       </svg>
     </div>
 
@@ -85,7 +99,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { invitado } from '../data/invitado.js'
 import { evento } from '../data/evento.js'
 import HojasCayendo from './HojasCayendo.vue'
@@ -124,7 +138,45 @@ function saltar() {
   setTimeout(() => emit('abierto'), 400)
 }
 
-onMounted(() => document.body.classList.add('bloqueado'))
+// el sobre se inclina hacia el cursor (o hacia donde se incline el celular), como si lo tuvieras en la mano
+const sobre = ref(null)
+let cuadro = 0
+function inclinar(x, y) { // x, y entre -1 y 1
+  if (fase.value !== 'cerrado' || reducido || !sobre.value) return
+  cancelAnimationFrame(cuadro)
+  cuadro = requestAnimationFrame(() => {
+    const e = sobre.value?.style
+    if (!e) return
+    e.setProperty('--ry', (x * 11).toFixed(2) + 'deg')
+    e.setProperty('--rx', (-y * 8).toFixed(2) + 'deg')
+    e.setProperty('--tx', (x * 10).toFixed(1) + 'px')
+    e.setProperty('--ty', (y * 8).toFixed(1) + 'px')
+    e.setProperty('--gx', (50 + x * 40).toFixed(1) + '%')
+    e.setProperty('--gy', (50 + y * 40).toFixed(1) + '%')
+  })
+}
+function seguir(ev) {
+  if (ev.pointerType !== 'mouse' || !sobre.value) return
+  const r = sobre.value.getBoundingClientRect()
+  const lim = (v) => Math.max(-1, Math.min(1, v))
+  inclinar(lim((ev.clientX - (r.left + r.width / 2)) / (r.width * 1.1)), lim((ev.clientY - (r.top + r.height / 2)) / (r.height * .9)))
+}
+function soltar() { inclinar(0, 0) }
+// Android: giroscopio sin pedir permiso (en iPhone exige un permiso, ahí no se usa)
+let base = null
+function girar(ev) {
+  if (ev.beta == null || ev.gamma == null) return
+  base ??= { b: ev.beta, g: ev.gamma }
+  const lim = (v) => Math.max(-1, Math.min(1, v))
+  inclinar(lim((ev.gamma - base.g) / 25), lim((ev.beta - base.b) / 25))
+}
+const conGiroscopio = typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission !== 'function' && matchMedia('(pointer: coarse)').matches
+
+onMounted(() => {
+  document.body.classList.add('bloqueado')
+  if (conGiroscopio && !reducido) addEventListener('deviceorientation', girar)
+})
+onUnmounted(() => { removeEventListener('deviceorientation', girar); cancelAnimationFrame(cuadro) })
 </script>
 
 <style scoped>
@@ -189,6 +241,23 @@ onMounted(() => document.body.classList.add('bloqueado'))
   animation: entrada 1.2s var(--ease) both;
 }
 @supports not (height: 1svh) { .sobre { --h: min(72vh, 640px); } }
+/* cerrado: el sobre sigue al cursor (variables puestas desde el script) */
+.f-cerrado .sobre {
+  transform: perspective(1400px) translate(var(--tx, 0), var(--ty, 0)) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform .5s cubic-bezier(.2, .7, .3, 1);
+}
+.f-cerrado .sobre::after { translate: calc(var(--tx, 0px) * -1.4) calc(var(--ty, 0px) * -.6); }
+/* reflejo de luz sobre el papel, se mueve con la inclinación */
+.brillo {
+  position: absolute; inset: 0; z-index: 5; pointer-events: none; mix-blend-mode: soft-light;
+  background: radial-gradient(60% 45% at var(--gx, 50%) var(--gy, 40%), rgba(255,255,255,.55), transparent 70%);
+  transition: opacity .6s;
+}
+.escena:not(.f-cerrado) .brillo { opacity: 0; }
+/* en computador el cursor es un guante de novia */
+@media (hover: hover) and (pointer: fine) {
+  .escena { cursor: url(/img/guante.svg) 17 3, pointer; }
+}
 .sobre::after { content: ''; position: absolute; left: 4%; right: 4%; bottom: -2.5%; height: 5%; z-index: -1; background: radial-gradient(closest-side, rgba(60,52,30,.38), transparent); filter: blur(6px); transition: opacity .8s, translate 1.1s var(--ease); }
 @keyframes entrada { from { opacity: 0; translate: 0 26px; } }
 /* al tocarlo, el sobre se "levanta" y se inclina un poco hacia quien lo abre */
@@ -311,20 +380,19 @@ onMounted(() => document.body.classList.add('bloqueado'))
 .escena:not(.f-cerrado) .anillo { display: none; }
 @keyframes pulso { 0% { transform: scale(.95); opacity: 1; } 100% { transform: scale(1.45); opacity: 0; } }
 
-/* mano que enseña a tocar el sello */
+/* guante de novia que enseña a tocar el sello */
 .mano {
-  position: absolute; left: 55%; top: 60%; width: 17%; z-index: 8; pointer-events: none;
-  fill: rgba(250, 248, 243, .9); stroke: #2a2a1e; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round;
-  stroke-width: 2.4;
-  transform-origin: 30% 10%; rotate: -24deg;
+  position: absolute; left: 56%; top: 59%; width: 15%; z-index: 8; pointer-events: none; overflow: visible;
+  filter: drop-shadow(0 6px 6px rgba(40, 34, 20, .35));
+  transform-origin: 30% 6%; rotate: -22deg;
   animation: tocar 2.4s ease-in-out 1.4s infinite; opacity: 0;
 }
 @keyframes tocar {
   0% { opacity: 0; transform: translate(30%, 30%); }
-  20% { opacity: .95; transform: translate(0, 0); }
+  20% { opacity: 1; transform: translate(0, 0); }
   32% { transform: translate(-4%, -4%) scale(.9); }
   44% { transform: translate(0, 0) scale(1); }
-  80% { opacity: .95; transform: translate(0, 0); }
+  80% { opacity: 1; transform: translate(0, 0); }
   100% { opacity: 0; transform: translate(30%, 30%); }
 }
 .escena:not(.f-cerrado) .mano { animation: none; opacity: 0; transition: opacity .2s; }
