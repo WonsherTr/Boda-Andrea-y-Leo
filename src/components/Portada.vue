@@ -22,13 +22,23 @@
   <!-- Parte 2: foto y nuestra historia -->
   <section class="historia">
     <Palmera lado="der" class="palma" />
-    <Adorno tipo="buganvilla" lado="izq" />
-    <Adorno tipo="farol" lado="der" class="farol-h" />
     <Mariposas :cantidad="2" />
     <div class="historia-grid ancho">
+      <!-- "ventana" en arco: marco dorado, buganvilla cayendo por el hombro del arco,
+           orquídeas en la esquina de abajo y un farol colgado al lado -->
       <div class="retrato" v-reveal v-parallax="0.04">
         <span class="sombra-color" aria-hidden="true" />
-        <img v-bind="foto(evento.historia.foto)" sizes="(min-width: 900px) 380px, min(74vw, 320px)" width="460" height="597" alt="Andrea y Leonardo bailando en una calle de Cartagena" loading="lazy" />
+        <span class="marco-arco" aria-hidden="true" />
+        <img class="foto-h" v-bind="foto(evento.historia.foto)" sizes="(min-width: 900px) 380px, min(74vw, 320px)" width="460" height="597" alt="Andrea y Leonardo bailando en una calle de Cartagena" loading="lazy" />
+        <span class="flores-arco" aria-hidden="true" v-anima>
+          <img :src="'./img/arte/buganvilla.webp'" alt="" loading="lazy" decoding="async" />
+        </span>
+        <span class="flores-pie" aria-hidden="true" v-anima>
+          <img :src="'./img/arte/orquideas.webp'" alt="" loading="lazy" decoding="async" />
+        </span>
+        <span class="farol-arco" aria-hidden="true" v-anima>
+          <img :src="'./img/arte/farol.webp'" alt="" loading="lazy" decoding="async" />
+        </span>
       </div>
       <div class="relato">
         <Ornamento class="orn-h" />
@@ -65,7 +75,6 @@
 import { reactive, onMounted, onUnmounted } from 'vue'
 import Olas from './Olas.vue'
 import Palmera from './Palmera.vue'
-import Adorno from './Adorno.vue'
 import Gaviotas from './Gaviotas.vue'
 import Mariposas from './Mariposas.vue'
 import Ornamento from './Ornamento.vue'
@@ -119,10 +128,25 @@ onUnmounted(() => clearInterval(id))
 .historia { position: relative; background: var(--claro); padding: 14px var(--pad) 36px; overflow: hidden; }
 .palma { color: rgba(42, 42, 30, .07); }
 .historia-grid { position: relative; z-index: 2; }
-.farol-h { top: 46%; }
-.retrato { position: relative; width: 74%; max-width: 320px; margin: 0 auto 30px; }
-.retrato img { position: relative; width: 100%; height: auto; border-radius: 140px 140px 16px 16px; box-shadow: 0 22px 34px -24px rgba(0,0,0,.6); }
+/* ventana en arco con flores agrupadas alrededor */
+.retrato { position: relative; width: 72%; max-width: 320px; margin: 30px auto 46px; }
+.foto-h { position: relative; z-index: 1; display: block; width: 100%; height: auto; border: 6px solid #fbf9f3; border-radius: 140px 140px 16px 16px; box-shadow: 0 24px 36px -24px rgba(0,0,0,.55); }
 .sombra-color { position: absolute; inset: 0; transform: translate(12px, 12px); border-radius: 140px 140px 16px 16px; background: var(--salvia); }
+.marco-arco { position: absolute; inset: -11px; z-index: 0; border: 1px solid rgba(201, 169, 106, .85); border-radius: 152px 152px 24px 24px; }
+.flores-arco, .flores-pie, .farol-arco { position: absolute; z-index: 3; pointer-events: none; }
+.flores-arco img, .flores-pie img, .farol-arco img { display: block; width: 100%; height: auto; }
+/* buganvilla cayendo por el hombro izquierdo del arco */
+.flores-arco { top: -3%; left: -17%; width: 84%; }
+.flores-arco img { transform-origin: 6% 6%; rotate: -9deg; animation: brisa-h 6s ease-in-out infinite alternate; filter: drop-shadow(0 6px 6px rgba(60, 20, 40, .18)); }
+/* ramo de orquídeas en la esquina de abajo, sobre la sombra verde */
+.flores-pie { right: -13%; bottom: -9%; width: 60%; }
+.flores-pie img { transform-origin: 70% 90%; scale: -1 1; animation: brisa-h 7s ease-in-out infinite alternate-reverse; filter: drop-shadow(0 6px 8px rgba(40, 40, 20, .2)); }
+/* farol colgado al lado izquierdo, debajo de la buganvilla (como un balcón de Cartagena) */
+.farol-arco { display: none; z-index: 0; top: 30%; } /* en celular no cabe al lado del arco */
+.farol-arco img { scale: -1 1; transform-origin: 80% 0; animation: vaiven-h 4.5s ease-in-out infinite alternate; }
+@keyframes brisa-h { from { transform: rotate(-1.4deg); } to { transform: rotate(1.6deg) translateY(2px); } }
+@keyframes vaiven-h { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+@media (prefers-reduced-motion: reduce) { .flores-arco img, .flores-pie img, .farol-arco img { animation: none; } }
 .relato { text-align: center; }
 .hz { margin: 6px calc(var(--pad) * -1) 0 0; }
 @media (min-width: 900px) { .orn-h { margin-left: 0; } }
@@ -155,9 +179,14 @@ onUnmounted(() => clearInterval(id))
   .y { font-size: 76px; }
   .historia { padding: 40px 40px 80px; }
   .historia-grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 80px; align-items: center; max-width: 1020px; }
-  .retrato { width: 100%; max-width: 380px; margin: 0; justify-self: end; }
-  .retrato img, .sombra-color { border-radius: 190px 190px 20px 20px; }
+  .retrato { width: 100%; max-width: 380px; margin: 40px 0; justify-self: end; }
+  .foto-h, .sombra-color { border-radius: 190px 190px 20px 20px; }
+  .foto-h { border-width: 8px; }
+  .marco-arco { inset: -14px; border-radius: 204px 204px 28px 28px; }
   .sombra-color { transform: translate(18px, 18px); }
+  .farol-arco { display: block; width: 60px; left: -21%; }
+  .flores-arco { left: -19%; }
+  .flores-pie { right: -13%; width: 56%; }
   .relato { text-align: left; }
   .titulo-h { font-size: 58px; margin-bottom: 22px; }
   .relato p { font-size: 17px; line-height: 1.65; }
