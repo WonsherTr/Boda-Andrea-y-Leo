@@ -1,0 +1,23 @@
+# Este folder también tiene otros proyectos y material privado:
+# solo se sube la invitación (lista blanca).
+/*
+!/.gitignore
+!/.env.example
+!/README.md
+!/index.html
+!/package.json
+!/package-lock.json
+!/vite.config.js
+!/src/
+!/public/
+!/scripts/
+
+# Datos de invitados (nombres y teléfonos): no van en un repositorio público.
+# Se generan con `npm run enlaces` a partir de invitados.csv (que tampoco se sube).
+/public/invitados.json
+
+# Canción con derechos de autor: se pone a mano en public/musica/ antes de compilar.
+/public/musica/*.mp3
+
+node_modules
+dist
